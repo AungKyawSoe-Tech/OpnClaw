@@ -39,6 +39,7 @@ async function waitForLocalCallback(params: {
   expectedState: string;
   timeoutMs: number;
   onProgress?: (message: string) => void;
+  onListening?: (address: { hostname: string; port: number }) => void;
 }): Promise<{ code: string; state: string }> {
   const redirectUrl = new URL(params.redirectUri);
   if (redirectUrl.protocol !== "http:") {
@@ -113,6 +114,10 @@ async function waitForLocalCallback(params: {
       reject(err);
     });
     server.listen(port, hostname, () => {
+      const addr = server.address();
+      if (addr && typeof addr !== "string") {
+        params.onListening?.({ hostname: addr.address, port: addr.port });
+      }
       params.onProgress?.(`Waiting for OAuth callback on ${redirectUrl.origin}${expectedPath}…`);
     });
 
@@ -134,6 +139,7 @@ export async function loginChutes(params: {
   onAuth: (event: { url: string }) => Promise<void>;
   onPrompt: (prompt: OAuthPrompt) => Promise<string>;
   onProgress?: (message: string) => void;
+  onListening?: (address: { hostname: string; port: number }) => void;
   fetchFn?: typeof fetch;
 }): Promise<OAuthCredentials> {
   const createPkce = params.createPkce ?? generateChutesPkce;
@@ -168,12 +174,22 @@ export async function loginChutes(params: {
     }
     codeAndState = parsed;
   } else {
+    let resolveReady!: () => void;
+    const readyPromise = new Promise<void>((resolve) => {
+      resolveReady = resolve;
+    });
+
     const callback = waitForLocalCallback({
       redirectUri: params.app.redirectUri,
       expectedState: state,
       timeoutMs,
       onProgress: params.onProgress,
+      onListening: (address) => {
+        params.onListening?.(address);
+        resolveReady();
+      },
     }).catch(async () => {
+      resolveReady();
       params.onProgress?.("OAuth callback not detected; paste redirect URL…");
       const input = await params.onPrompt({
         message: "Paste the redirect URL",
@@ -189,6 +205,7 @@ export async function loginChutes(params: {
       return parsed;
     });
 
+    await readyPromise;
     await params.onAuth({ url });
     codeAndState = await callback;
   }
