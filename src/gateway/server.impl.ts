@@ -272,6 +272,8 @@ export async function startGatewayServer(
   const channelMethods = listChannelPlugins().flatMap((plugin) => plugin.gatewayMethods ?? []);
   const gatewayMethods = Array.from(new Set([...baseGatewayMethods, ...channelMethods]));
   let pluginServices: PluginServicesHandle | null = null;
+  const hookRunner = getGlobalHookRunner();
+  await hookRunner?.runGatewayPreStart({ port }, { port });
   const runtimeConfig = await resolveGatewayRuntimeConfig({
     cfg: cfgAtStart,
     port,
@@ -716,23 +718,11 @@ export async function startGatewayServer(
     httpServer,
     httpServers,
   });
+  await hookRunner?.runGatewayStart({ port }, { port });
 
   return {
     close: async (opts) => {
-      // Run gateway_stop plugin hook before shutdown
-      {
-        const hookRunner = getGlobalHookRunner();
-        if (hookRunner?.hasHooks("gateway_stop")) {
-          try {
-            await hookRunner.runGatewayStop(
-              { reason: opts?.reason ?? "gateway stopping" },
-              { port },
-            );
-          } catch (err) {
-            log.warn(`gateway_stop hook failed: ${String(err)}`);
-          }
-        }
-      }
+      await hookRunner?.runGatewayPreStop({ reason: opts?.reason }, { port });
       if (diagnosticsEnabled) {
         stopDiagnosticHeartbeat();
       }
@@ -743,6 +733,7 @@ export async function startGatewayServer(
       skillsChangeUnsub();
       authRateLimiter?.dispose();
       await close(opts);
+      await hookRunner?.runGatewayStop({ reason: opts?.reason }, { port });
     },
   };
 }
