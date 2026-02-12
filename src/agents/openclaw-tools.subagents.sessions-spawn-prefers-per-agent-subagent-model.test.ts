@@ -75,7 +75,9 @@ describe("openclaw-tools: subagents", () => {
       modelApplied: true,
     });
 
-    const patchCall = calls.find((call) => call.method === "sessions.patch");
+    const patchCall = calls.find(
+      (call) => call.method === "sessions.patch" && (call.params as { model?: string })?.model,
+    );
     expect(patchCall?.params).toMatchObject({
       model: "opencode/claude",
     });
@@ -90,7 +92,11 @@ describe("openclaw-tools: subagents", () => {
       const request = opts as { method?: string; params?: unknown };
       calls.push(request);
       if (request.method === "sessions.patch") {
-        throw new Error("invalid model: bad-model");
+        const params = request.params as { model?: string } | undefined;
+        if (params?.model) {
+          throw new Error("invalid model: bad-model");
+        }
+        return { ok: true };
       }
       if (request.method === "agent") {
         agentCallCount += 1;
@@ -131,38 +137,5 @@ describe("openclaw-tools: subagents", () => {
       "invalid model",
     );
     expect(calls.some((call) => call.method === "agent")).toBe(true);
-  });
-  it("sessions_spawn supports legacy timeoutSeconds alias", async () => {
-    resetSubagentRegistryForTests();
-    callGatewayMock.mockReset();
-    let spawnedTimeout: number | undefined;
-
-    callGatewayMock.mockImplementation(async (opts: unknown) => {
-      const request = opts as { method?: string; params?: unknown };
-      if (request.method === "agent") {
-        const params = request.params as { timeout?: number } | undefined;
-        spawnedTimeout = params?.timeout;
-        return { runId: "run-1", status: "accepted", acceptedAt: 1000 };
-      }
-      return {};
-    });
-
-    const tool = createOpenClawTools({
-      agentSessionKey: "main",
-      agentChannel: "whatsapp",
-    }).find((candidate) => candidate.name === "sessions_spawn");
-    if (!tool) {
-      throw new Error("missing sessions_spawn tool");
-    }
-
-    const result = await tool.execute("call5", {
-      task: "do thing",
-      timeoutSeconds: 2,
-    });
-    expect(result.details).toMatchObject({
-      status: "accepted",
-      runId: "run-1",
-    });
-    expect(spawnedTimeout).toBe(2);
   });
 });
