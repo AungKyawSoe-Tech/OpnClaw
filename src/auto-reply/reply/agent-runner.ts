@@ -38,7 +38,12 @@ import { resolveBlockStreamingCoalescing } from "./block-streaming.js";
 import { createFollowupRunner } from "./followup-runner.js";
 import { enqueueFollowupRun, type FollowupRun, type QueueSettings } from "./queue.js";
 import { createReplyToModeFilterForChannel, resolveReplyToMode } from "./reply-threading.js";
-import { incrementCompactionCount } from "./session-updates.js";
+import {
+  formatCompactionNotice,
+  formatCompactionVerboseSummary,
+  incrementCompactionCount,
+  shouldEmitCompactionNotice,
+} from "./session-updates.js";
 import { persistSessionUsageUpdate } from "./session-usage.js";
 import { createTypingSignaler } from "./typing-mode.js";
 
@@ -336,7 +341,7 @@ export async function runReplyAgent(params: {
     }
 
     const { runResult, fallbackProvider, fallbackModel, directlySentBlockKeys } = runOutcome;
-    let { didLogHeartbeatStrip, autoCompactionCompleted } = runOutcome;
+    let { didLogHeartbeatStrip, autoCompactionCompleted, compactionStats } = runOutcome;
 
     if (
       shouldInjectGroupIntro &&
@@ -501,9 +506,23 @@ export async function runReplyAgent(params: {
         sessionKey,
         storePath,
       });
-      if (verboseEnabled) {
-        const suffix = typeof count === "number" ? ` (count ${count})` : "";
-        finalPayloads = [{ text: `🧹 Auto-compaction complete${suffix}.` }, ...finalPayloads];
+      const compactionNoticeStats = {
+        tokensBefore: compactionStats?.tokensBefore,
+        tokensAfter: compactionStats?.tokensAfter,
+        contextTokens: contextTokensUsed,
+      };
+      const prependPayloads: { text: string }[] = [];
+      if (shouldEmitCompactionNotice({ cfg: followupRun.run.config, verboseEnabled })) {
+        prependPayloads.push({ text: formatCompactionNotice(count, compactionNoticeStats) });
+      }
+      if (resolvedVerboseLevel === "full") {
+        const verboseSummary = formatCompactionVerboseSummary(compactionNoticeStats);
+        if (verboseSummary) {
+          prependPayloads.push({ text: verboseSummary });
+        }
+      }
+      if (prependPayloads.length > 0) {
+        finalPayloads = [...prependPayloads, ...finalPayloads];
       }
     }
     if (verboseEnabled && activeIsNewSession) {

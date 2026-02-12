@@ -52,6 +52,7 @@ function createMinimalRun(params?: {
   storePath?: string;
   typingMode?: TypingMode;
   blockStreamingEnabled?: boolean;
+  config?: Record<string, unknown>;
 }) {
   const typing = createMockTypingController();
   const opts = params?.opts;
@@ -71,7 +72,7 @@ function createMinimalRun(params?: {
       messageProvider: "whatsapp",
       sessionFile: "/tmp/session.jsonl",
       workspaceDir: "/tmp",
-      config: {},
+      config: params?.config ?? {},
       skillsSnapshot: {},
       provider: "anthropic",
       model: "claude",
@@ -208,8 +209,44 @@ describe("runReplyAgent typing (heartbeat)", () => {
     const res = await run();
     expect(Array.isArray(res)).toBe(true);
     const payloads = res as { text?: string }[];
-    expect(payloads[0]?.text).toContain("Auto-compaction complete");
+    expect(payloads[0]?.text).toContain("Context auto-compacted");
     expect(payloads[0]?.text).toContain("count 1");
+    expect(sessionStore.main.compactionCount).toBe(1);
+  });
+  it("shows compaction notice when notify=always even if verbose is off", async () => {
+    const storePath = path.join(
+      await fs.mkdtemp(path.join(tmpdir(), "openclaw-compaction-")),
+      "sessions.json",
+    );
+    const sessionEntry = { sessionId: "session", updatedAt: Date.now() };
+    const sessionStore = { main: sessionEntry };
+
+    runEmbeddedPiAgentMock.mockImplementationOnce(
+      async (params: {
+        onAgentEvent?: (evt: { stream: string; data: Record<string, unknown> }) => void;
+      }) => {
+        params.onAgentEvent?.({
+          stream: "compaction",
+          data: { phase: "end", willRetry: false },
+        });
+        return { payloads: [{ text: "final" }], meta: {} };
+      },
+    );
+
+    const { run } = createMinimalRun({
+      resolvedVerboseLevel: "off",
+      sessionEntry,
+      sessionStore,
+      sessionKey: "main",
+      storePath,
+      config: {
+        agents: { defaults: { compaction: { notify: "always" } } },
+      },
+    });
+    const res = await run();
+    expect(Array.isArray(res)).toBe(true);
+    const payloads = res as { text?: string }[];
+    expect(payloads[0]?.text).toContain("Context auto-compacted");
     expect(sessionStore.main.compactionCount).toBe(1);
   });
 });
