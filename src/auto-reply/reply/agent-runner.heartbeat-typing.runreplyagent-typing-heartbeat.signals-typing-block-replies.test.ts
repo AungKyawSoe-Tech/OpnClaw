@@ -249,5 +249,4 @@ describe("runReplyAgent typing (heartbeat)", () => {
     expect(payloads[0]?.text).toContain("Context auto-compacted");
     expect(sessionStore.main.compactionCount).toBe(1);
   });
-
 });

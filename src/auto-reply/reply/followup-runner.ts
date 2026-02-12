@@ -293,7 +293,8 @@ export function createFollowupRunner(params: {
           sessionKey,
           storePath,
         });
-        const verboseEnabled = queued.run.verboseLevel && queued.run.verboseLevel !== "off";
+        const verboseEnabled =
+          queued.run.verboseLevel !== undefined && queued.run.verboseLevel !== "off";
         const contextTokensUsed =
           agentCfgContextTokens ??
           lookupContextTokens(fallbackModel ?? defaultModel) ??
