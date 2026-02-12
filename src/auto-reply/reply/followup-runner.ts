@@ -22,7 +22,11 @@ import {
 } from "./reply-payloads.js";
 import { resolveReplyToMode } from "./reply-threading.js";
 import { isRoutableChannel, routeReply } from "./route-reply.js";
-import { incrementCompactionCount } from "./session-updates.js";
+import {
+  formatCompactionNotice,
+  incrementCompactionCount,
+  shouldEmitCompactionNotice,
+} from "./session-updates.js";
 import { persistSessionUsageUpdate } from "./session-usage.js";
 import { createTypingSignaler } from "./typing-mode.js";
 
@@ -269,11 +273,9 @@ export function createFollowupRunner(params: {
           sessionKey,
           storePath,
         });
-        if (queued.run.verboseLevel && queued.run.verboseLevel !== "off") {
-          const suffix = typeof count === "number" ? ` (count ${count})` : "";
-          finalPayloads.unshift({
-            text: `🧹 Auto-compaction complete${suffix}.`,
-          });
+        const verboseEnabled = queued.run.verboseLevel && queued.run.verboseLevel !== "off";
+        if (shouldEmitCompactionNotice({ cfg: queued.run.config, verboseEnabled })) {
+          finalPayloads.unshift({ text: formatCompactionNotice(count) });
         }
       }
 

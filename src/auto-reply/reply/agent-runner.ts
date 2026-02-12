@@ -38,7 +38,11 @@ import { resolveBlockStreamingCoalescing } from "./block-streaming.js";
 import { createFollowupRunner } from "./followup-runner.js";
 import { enqueueFollowupRun, type FollowupRun, type QueueSettings } from "./queue.js";
 import { createReplyToModeFilterForChannel, resolveReplyToMode } from "./reply-threading.js";
-import { incrementCompactionCount } from "./session-updates.js";
+import {
+  formatCompactionNotice,
+  incrementCompactionCount,
+  shouldEmitCompactionNotice,
+} from "./session-updates.js";
 import { persistSessionUsageUpdate } from "./session-usage.js";
 import { createTypingSignaler } from "./typing-mode.js";
 
@@ -501,9 +505,8 @@ export async function runReplyAgent(params: {
         sessionKey,
         storePath,
       });
-      if (verboseEnabled) {
-        const suffix = typeof count === "number" ? ` (count ${count})` : "";
-        finalPayloads = [{ text: `🧹 Auto-compaction complete${suffix}.` }, ...finalPayloads];
+      if (shouldEmitCompactionNotice({ cfg: followupRun.run.config, verboseEnabled })) {
+        finalPayloads = [{ text: formatCompactionNotice(count) }, ...finalPayloads];
       }
     }
     if (verboseEnabled && activeIsNewSession) {
