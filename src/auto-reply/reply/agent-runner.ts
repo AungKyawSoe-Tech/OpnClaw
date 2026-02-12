@@ -40,6 +40,7 @@ import { enqueueFollowupRun, type FollowupRun, type QueueSettings } from "./queu
 import { createReplyToModeFilterForChannel, resolveReplyToMode } from "./reply-threading.js";
 import {
   formatCompactionNotice,
+  formatCompactionVerboseSummary,
   incrementCompactionCount,
   shouldEmitCompactionNotice,
 } from "./session-updates.js";
@@ -505,17 +506,23 @@ export async function runReplyAgent(params: {
         sessionKey,
         storePath,
       });
+      const compactionNoticeStats = {
+        tokensBefore: compactionStats?.tokensBefore,
+        tokensAfter: compactionStats?.tokensAfter,
+        contextTokens: contextTokensUsed,
+      };
+      const prependPayloads: { text: string }[] = [];
       if (shouldEmitCompactionNotice({ cfg: followupRun.run.config, verboseEnabled })) {
-        finalPayloads = [
-          {
-            text: formatCompactionNotice(count, {
-              tokensBefore: compactionStats?.tokensBefore,
-              tokensAfter: compactionStats?.tokensAfter,
-              contextTokens: contextTokensUsed,
-            }),
-          },
-          ...finalPayloads,
-        ];
+        prependPayloads.push({ text: formatCompactionNotice(count, compactionNoticeStats) });
+      }
+      if (resolvedVerboseLevel === "full") {
+        const verboseSummary = formatCompactionVerboseSummary(compactionNoticeStats);
+        if (verboseSummary) {
+          prependPayloads.push({ text: verboseSummary });
+        }
+      }
+      if (prependPayloads.length > 0) {
+        finalPayloads = [...prependPayloads, ...finalPayloads];
       }
     }
     if (verboseEnabled && activeIsNewSession) {
