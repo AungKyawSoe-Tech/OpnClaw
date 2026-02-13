@@ -292,6 +292,7 @@ export function createFollowupRunner(params: {
           sessionStore,
           sessionKey,
           storePath,
+          tokensAfter: compactionStats?.tokensAfter,
         });
         const verboseEnabled =
           queued.run.verboseLevel !== undefined && queued.run.verboseLevel !== "off";

@@ -505,6 +505,7 @@ export async function runReplyAgent(params: {
         sessionStore: activeSessionStore,
         sessionKey,
         storePath,
+        tokensAfter: compactionStats?.tokensAfter,
       });
       const compactionNoticeStats = {
         tokensBefore: compactionStats?.tokensBefore,
