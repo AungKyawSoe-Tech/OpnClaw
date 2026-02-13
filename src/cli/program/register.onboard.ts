@@ -87,8 +87,10 @@ export function registerOnboardCommand(program: Command) {
     .option("--venice-api-key <key>", "Venice API key")
     .option("--together-api-key <key>", "Together AI API key")
     .option("--opencode-zen-api-key <key>", "OpenCode Zen API key")
-    .option("--xai-api-key <key>", "xAI API key")
     .option("--litellm-api-key <key>", "LiteLLM API key")
+    .option("--litellm-base-url <url>", "LiteLLM base URL (default: http://localhost:4000)")
+    .option("--litellm-model <model>", "LiteLLM model name")
+    .option("--xai-api-key <key>", "xAI API key")
     .option("--qianfan-api-key <key>", "QIANFAN API key")
     .option("--custom-base-url <url>", "Custom provider base URL")
     .option("--custom-api-key <key>", "Custom provider API key (optional)")
@@ -156,6 +158,8 @@ export function registerOnboardCommand(program: Command) {
             opencodeZenApiKey: opts.opencodeZenApiKey as string | undefined,
             xaiApiKey: opts.xaiApiKey as string | undefined,
             litellmApiKey: opts.litellmApiKey as string | undefined,
+            litellmBaseUrl: opts.litellmBaseUrl as string | undefined,
+            litellmModel: opts.litellmModel as string | undefined,
             customBaseUrl: opts.customBaseUrl as string | undefined,
             customApiKey: opts.customApiKey as string | undefined,
             customModelId: opts.customModelId as string | undefined,
