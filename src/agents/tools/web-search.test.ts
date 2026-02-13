@@ -33,6 +33,8 @@ const {
   normalizeFreshness,
   buildSearchCacheKey,
   performProviderSearch,
+  resolveProviderDescription,
+  resolveProviderApiKey,
 } = __testing;
 
 describe("web_search perplexity baseUrl defaults", () => {
@@ -420,5 +422,100 @@ describe("performProviderSearch", () => {
         Date.now(),
       ),
     ).rejects.toThrow("Unsupported web search provider.");
+  });
+});
+
+describe("resolveProviderDescription", () => {
+  it("returns correct description for brave", () => {
+    const description = resolveProviderDescription("brave");
+    expect(description).toContain("Brave Search API");
+    expect(description).toContain("region-specific");
+  });
+
+  it("returns correct description for perplexity", () => {
+    const description = resolveProviderDescription("perplexity");
+    expect(description).toContain("Perplexity Sonar");
+    expect(description).toContain("OpenRouter");
+  });
+
+  it("returns correct description for grok", () => {
+    const description = resolveProviderDescription("grok");
+    expect(description).toContain("xAI Grok");
+    expect(description).toContain("AI-synthesized");
+  });
+
+  it("returns correct description for tavily", () => {
+    const description = resolveProviderDescription("tavily");
+    expect(description).toContain("Tavily Search API");
+    expect(description).toContain("relevance scores");
+  });
+});
+
+describe("resolveProviderApiKey", () => {
+  it("returns brave API key from config", () => {
+    const apiKey = resolveProviderApiKey("brave", {
+      search: { brave: { apiKey: "brave-test-key" } },
+      perplexityConfig: {},
+      grokConfig: {},
+      tavilyConfig: {},
+    });
+    expect(apiKey).toBe("brave-test-key");
+  });
+
+  it("returns brave API key from env", () => {
+    withEnv({ BRAVE_API_KEY: "brave-env-key" }, () => {
+      const apiKey = resolveProviderApiKey("brave", {
+        search: {},
+        perplexityConfig: {},
+        grokConfig: {},
+        tavilyConfig: {},
+      });
+      expect(apiKey).toBe("brave-env-key");
+    });
+  });
+
+  it("returns perplexity API key from config", () => {
+    const apiKey = resolveProviderApiKey("perplexity", {
+      search: {},
+      perplexityConfig: { apiKey: "pplx-test-key" },
+      grokConfig: {},
+      tavilyConfig: {},
+    });
+    expect(apiKey).toBe("pplx-test-key");
+  });
+
+  it("returns grok API key from config", () => {
+    const apiKey = resolveProviderApiKey("grok", {
+      search: {},
+      perplexityConfig: {},
+      grokConfig: { apiKey: "xai-test-key" },
+      tavilyConfig: {},
+    });
+    expect(apiKey).toBe("xai-test-key");
+  });
+
+  it("returns tavily API key from config", () => {
+    const apiKey = resolveProviderApiKey("tavily", {
+      search: {},
+      perplexityConfig: {},
+      grokConfig: {},
+      tavilyConfig: { apiKey: "tvly-test-key" },
+    });
+    expect(apiKey).toBe("tvly-test-key");
+  });
+
+  it("returns undefined when no API key available", () => {
+    withEnv(
+      { BRAVE_API_KEY: undefined, PERPLEXITY_API_KEY: undefined, XAI_API_KEY: undefined },
+      () => {
+        const apiKey = resolveProviderApiKey("brave", {
+          search: {},
+          perplexityConfig: {},
+          grokConfig: {},
+          tavilyConfig: {},
+        });
+        expect(apiKey).toBeUndefined();
+      },
+    );
   });
 });

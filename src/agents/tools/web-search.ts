@@ -842,6 +842,42 @@ async function performProviderSearch(
   }
 }
 
+function resolveProviderDescription(provider: (typeof SEARCH_PROVIDERS)[number]): string {
+  switch (provider) {
+    case "perplexity":
+      return "Search the web using Perplexity Sonar (direct or via OpenRouter). Returns AI-synthesized answers with citations from real-time web search.";
+    case "grok":
+      return "Search the web using xAI Grok. Returns AI-synthesized answers with citations from real-time web search.";
+    case "tavily":
+      return "Search the web using Tavily Search API. Returns titles, URLs, and content snippets with relevance scores.";
+    case "brave":
+      return "Search the web using Brave Search API. Supports region-specific and localized search via country and language parameters. Returns titles, URLs, and snippets for fast research.";
+  }
+}
+
+function resolveProviderApiKey(
+  provider: (typeof SEARCH_PROVIDERS)[number],
+  configs: {
+    search?: WebSearchConfig;
+    perplexityConfig: PerplexityConfig;
+    grokConfig: GrokConfig;
+    tavilyConfig: TavilyConfig;
+  },
+): string | undefined {
+  switch (provider) {
+    case "perplexity": {
+      const perplexityAuth = resolvePerplexityApiKey(configs.perplexityConfig);
+      return perplexityAuth?.apiKey;
+    }
+    case "grok":
+      return resolveGrokApiKey(configs.grokConfig);
+    case "tavily":
+      return resolveTavilyApiKey(configs.tavilyConfig);
+    case "brave":
+      return resolveSearchApiKey(configs.search);
+  }
+}
+
 async function runWebSearch(
   params: SearchCacheKeyParams & {
     apiKey: string;
@@ -885,14 +921,7 @@ export function createWebSearchTool(options?: {
   const grokConfig = resolveGrokConfig(search);
   const tavilyConfig = resolveTavilyConfig(search);
 
-  const description =
-    provider === "perplexity"
-      ? "Search the web using Perplexity Sonar (direct or via OpenRouter). Returns AI-synthesized answers with citations from real-time web search."
-      : provider === "grok"
-        ? "Search the web using xAI Grok. Returns AI-synthesized answers with citations from real-time web search."
-        : provider === "tavily"
-          ? "Search the web using Tavily Search API. Returns titles, URLs, and content snippets with relevance scores."
-          : "Search the web using Brave Search API. Supports region-specific and localized search via country and language parameters. Returns titles, URLs, and snippets for fast research.";
+  const description = resolveProviderDescription(provider);
 
   return {
     label: "Web Search",
@@ -900,16 +929,12 @@ export function createWebSearchTool(options?: {
     description,
     parameters: WebSearchSchema,
     execute: async (_toolCallId, args) => {
-      const perplexityAuth =
-        provider === "perplexity" ? resolvePerplexityApiKey(perplexityConfig) : undefined;
-      const apiKey =
-        provider === "perplexity"
-          ? perplexityAuth?.apiKey
-          : provider === "grok"
-            ? resolveGrokApiKey(grokConfig)
-            : provider === "tavily"
-              ? resolveTavilyApiKey(tavilyConfig)
-              : resolveSearchApiKey(search);
+      const apiKey = resolveProviderApiKey(provider, {
+        search,
+        perplexityConfig,
+        grokConfig,
+        tavilyConfig,
+      });
 
       if (!apiKey) {
         return jsonResult(missingSearchKeyPayload(provider));
@@ -938,6 +963,10 @@ export function createWebSearchTool(options?: {
           docs: "https://docs.openclaw.ai/tools/web",
         });
       }
+
+      const perplexityAuth =
+        provider === "perplexity" ? resolvePerplexityApiKey(perplexityConfig) : undefined;
+
       const result = await runWebSearch({
         query,
         count: resolveSearchCount(count, DEFAULT_SEARCH_COUNT),
@@ -980,4 +1009,6 @@ export const __testing = {
   runTavilySearch,
   freshnessToTavilyTimeParams,
   buildSearchCacheKey,
+  resolveProviderDescription,
+  resolveProviderApiKey,
 } as const;
