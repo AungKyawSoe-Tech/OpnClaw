@@ -856,8 +856,19 @@ async function runWebSearch(
   }
 
   const payload = await performProviderSearch(params, Date.now());
-  writeCache(SEARCH_CACHE, cacheKey, payload, params.cacheTtlMs);
-  return payload;
+
+  const enrichedPayload = {
+    ...payload,
+    externalContent: {
+      untrusted: true,
+      source: "web_search" as const,
+      provider: params.provider,
+      wrapped: true,
+    },
+  };
+
+  writeCache(SEARCH_CACHE, cacheKey, enrichedPayload, params.cacheTtlMs);
+  return enrichedPayload;
 }
 
 export function createWebSearchTool(options?: {
