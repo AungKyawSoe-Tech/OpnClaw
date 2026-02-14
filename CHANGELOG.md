@@ -23,6 +23,7 @@ Docs: https://docs.openclaw.ai
 - Security/Media: reject oversized base64-backed input media before decoding to avoid large allocations. Thanks @vincentkoc.
 - Security/Gateway: reject oversized base64 chat attachments before decoding to avoid large allocations. Thanks @vincentkoc.
 - Cron/Slack: preserve agent identity (name and icon) when cron jobs deliver outbound messages. (#16242) Thanks @robbyczgw-cla.
+- Agent: surface billing and authentication FailoverErrors as user-friendly messages instead of generic "Agent failed before reply" text.
 
 ## 2026.2.14
 
