@@ -15,6 +15,16 @@ type OAuthPrompt = {
   placeholder?: string;
 };
 
+function createDeferred<T>() {
+  let resolve: (value: T | PromiseLike<T>) => void = () => {};
+  let reject: (reason?: unknown) => void = () => {};
+  const promise = new Promise<T>((innerResolve, innerReject) => {
+    resolve = innerResolve;
+    reject = innerReject;
+  });
+  return { promise, resolve, reject };
+}
+
 function buildAuthorizeUrl(params: {
   clientId: string;
   redirectUri: string;
@@ -174,7 +184,7 @@ export async function loginChutes(params: {
     }
     codeAndState = parsed;
   } else {
-    const { promise: readyPromise, resolve: resolveReady } = Promise.withResolvers<void>();
+    const { promise: readyPromise, resolve: resolveReady } = createDeferred<void>();
 
     const callback = waitForLocalCallback({
       redirectUri: params.app.redirectUri,
