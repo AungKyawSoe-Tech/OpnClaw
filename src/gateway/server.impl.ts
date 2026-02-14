@@ -666,7 +666,10 @@ export async function startGatewayServer(
   // Run gateway_start plugin hook (fire-and-forget)
   if (!minimalTestGateway) {
     const hookRunner = getGlobalHookRunner();
-    if (hookRunner?.hasHooks("gateway_start")) {
+    const shouldRunGatewayStart =
+      !!hookRunner &&
+      (typeof hookRunner.hasHooks !== "function" || hookRunner.hasHooks("gateway_start"));
+    if (shouldRunGatewayStart) {
       void hookRunner.runGatewayStart({ port }, { port }).catch((err) => {
         log.warn(`gateway_start hook failed: ${String(err)}`);
       });
