@@ -1,6 +1,9 @@
 import { vi } from "vitest";
 
-export function discordWebMediaMockFactory() {
+export function discordWebMediaMockFactory(): {
+  loadWebMedia: ReturnType<typeof vi.fn>;
+  loadWebMediaRaw: ReturnType<typeof vi.fn>;
+} {
   return {
     loadWebMedia: vi.fn().mockResolvedValue({
       buffer: Buffer.from("img"),
@@ -17,7 +20,14 @@ export function discordWebMediaMockFactory() {
   };
 }
 
-export function makeDiscordRest() {
+export function makeDiscordRest(): {
+  rest: import("@buape/carbon").RequestClient;
+  postMock: ReturnType<typeof vi.fn>;
+  putMock: ReturnType<typeof vi.fn>;
+  getMock: ReturnType<typeof vi.fn>;
+  patchMock: ReturnType<typeof vi.fn>;
+  deleteMock: ReturnType<typeof vi.fn>;
+} {
   const postMock = vi.fn();
   const putMock = vi.fn();
   const getMock = vi.fn();

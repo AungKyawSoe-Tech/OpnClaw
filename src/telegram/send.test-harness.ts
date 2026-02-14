@@ -8,7 +8,7 @@ const { botApi, botCtorSpy } = vi.hoisted(() => ({
     sendVideoNote: vi.fn(),
     setMessageReaction: vi.fn(),
     sendSticker: vi.fn(),
-  },
+  } as Record<string, ReturnType<typeof vi.fn>>,
   botCtorSpy: vi.fn(),
 }));
 
@@ -48,7 +48,12 @@ vi.mock("../config/config.js", async (importOriginal) => {
   };
 });
 
-export function getTelegramSendTestMocks() {
+export function getTelegramSendTestMocks(): {
+  botApi: Record<string, ReturnType<typeof vi.fn>>;
+  botCtorSpy: ReturnType<typeof vi.fn>;
+  loadConfig: ReturnType<typeof vi.fn>;
+  loadWebMedia: ReturnType<typeof vi.fn>;
+} {
   return { botApi, botCtorSpy, loadConfig, loadWebMedia };
 }
 

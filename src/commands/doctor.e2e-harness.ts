@@ -256,7 +256,16 @@ vi.mock("./doctor-state-migrations.js", () => ({
   runLegacyStateMigrations,
 }));
 
-export async function arrangeLegacyStateMigrationTest() {
+export async function arrangeLegacyStateMigrationTest(): Promise<{
+  doctorCommand: Awaited<typeof import("./doctor.js")>["doctorCommand"];
+  runtime: {
+    log: ReturnType<typeof vi.fn>;
+    error: ReturnType<typeof vi.fn>;
+    exit: ReturnType<typeof vi.fn>;
+  };
+  detectLegacyStateMigrations: typeof detectLegacyStateMigrations;
+  runLegacyStateMigrations: typeof runLegacyStateMigrations;
+}> {
   readConfigFileSnapshot.mockResolvedValue({
     path: "/tmp/openclaw.json",
     exists: true,

@@ -12,7 +12,17 @@ const streamMock = vi.hoisted(() => vi.fn());
 const signalCheckMock = vi.hoisted(() => vi.fn());
 const signalRpcRequestMock = vi.hoisted(() => vi.fn());
 
-export function getSignalToolResultTestMocks() {
+export function getSignalToolResultTestMocks(): {
+  waitForTransportReadyMock: ReturnType<typeof vi.fn>;
+  sendMock: ReturnType<typeof vi.fn>;
+  replyMock: ReturnType<typeof vi.fn>;
+  updateLastRouteMock: ReturnType<typeof vi.fn>;
+  readAllowFromStoreMock: ReturnType<typeof vi.fn>;
+  upsertPairingRequestMock: ReturnType<typeof vi.fn>;
+  streamMock: ReturnType<typeof vi.fn>;
+  signalCheckMock: ReturnType<typeof vi.fn>;
+  signalRpcRequestMock: ReturnType<typeof vi.fn>;
+} {
   return {
     waitForTransportReadyMock,
     sendMock,
