@@ -715,24 +715,15 @@ export async function startGatewayServer(
     wss,
     httpServer,
     httpServers,
+    port,
+    getConfig: loadConfig,
+    defaultWorkspaceDir,
+    deps,
+    logHooks,
   });
 
   return {
     close: async (opts) => {
-      // Run gateway_stop plugin hook before shutdown
-      {
-        const hookRunner = getGlobalHookRunner();
-        if (hookRunner?.hasHooks("gateway_stop")) {
-          try {
-            await hookRunner.runGatewayStop(
-              { reason: opts?.reason ?? "gateway stopping" },
-              { port },
-            );
-          } catch (err) {
-            log.warn(`gateway_stop hook failed: ${String(err)}`);
-          }
-        }
-      }
       if (diagnosticsEnabled) {
         stopDiagnosticHeartbeat();
       }
