@@ -8,6 +8,8 @@ import {
 import type { WizardSection } from "./configure-sections.js";
 import { stylePromptHint, stylePromptMessage, stylePromptTitle } from "../terminal/prompt-style.js";
 
+import type { WizardSection } from "./configure-sections.js";
+
 export { CONFIGURE_WIZARD_SECTIONS } from "./configure-sections.js";
 export type { WizardSection } from "./configure-sections.js";
 
