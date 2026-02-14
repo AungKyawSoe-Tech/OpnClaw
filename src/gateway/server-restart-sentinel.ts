@@ -84,17 +84,13 @@ export async function scheduleRestartSentinelWake(_params: { deps: CliDeps }) {
     parsedTarget?.threadId ?? // From resolveAnnounceTargetFromKey (extracts :topic:N)
     sessionThreadId ??
     (origin?.threadId != null ? String(origin.threadId) : undefined);
+
   // FIX #10018: Write the restart message to the transcript BEFORE delivering.
-  if (entry?.sessionId) {
-    // The existing function is async, but the sentinel caller is also async, so this is fine.
-    await appendAssistantMessageToSessionTranscript({
-      message,
-      label: "Gateway Restart",
-      sessionId: entry.sessionId,
-      sessionFile: entry.sessionFile,
-      createIfMissing: true,
-    });
-  }
+  // This preserves the parentId chain so the boot message doesn't orphan history.
+  await appendAssistantMessageToSessionTranscript({
+    sessionKey,
+    text: message,
+  });
 
   try {
     await deliverOutboundPayloads({
