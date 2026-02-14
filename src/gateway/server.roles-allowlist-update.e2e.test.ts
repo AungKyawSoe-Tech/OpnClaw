@@ -271,9 +271,9 @@ describe("gateway update.run", () => {
     expect(res.ok).toBe(true);
 
     await waitForSignal(() => vi.mocked(scheduleGatewaySigusr1Restart).mock.calls.length > 0);
-    expect(scheduleGatewaySigusr1Restart).toHaveBeenCalledWith(
-      expect.objectContaining({ delayMs: 0 }),
-    );
+    const fallbackArgs = vi.mocked(scheduleGatewaySigusr1Restart).mock.calls[0]?.[0];
+    expect(fallbackArgs).toEqual(expect.objectContaining({ reason: "update.run" }));
+    expect(fallbackArgs).not.toHaveProperty("delayMs");
   });
 });
 
