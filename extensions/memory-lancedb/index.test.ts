@@ -92,6 +92,82 @@ describe("memory plugin e2e", () => {
     }).toThrow("embedding.apiKey is required");
   });
 
+  test("registers memory_search and memory_get compatibility tools", async () => {
+    const { default: memoryPlugin } = await import("./index.js");
+
+    // oxlint-disable-next-line typescript/no-explicit-any
+    const registeredTools: Array<{ tool: any; opts: any }> = [];
+    // oxlint-disable-next-line typescript/no-explicit-any
+    const registeredClis: Array<{ registrar: any; opts: any }> = [];
+    const mockSearchTool = { name: "memory_search" };
+    const mockGetTool = { name: "memory_get" };
+
+    const mockApi = {
+      id: "memory-lancedb",
+      name: "Memory (LanceDB)",
+      source: "test",
+      config: {},
+      pluginConfig: {
+        embedding: {
+          apiKey: OPENAI_API_KEY,
+          model: "text-embedding-3-small",
+        },
+        dbPath,
+        autoCapture: false,
+        autoRecall: false,
+      },
+      runtime: {
+        tools: {
+          createMemorySearchTool: () => mockSearchTool,
+          createMemoryGetTool: () => mockGetTool,
+          registerMemoryCli: () => {},
+        },
+      },
+      logger: {
+        info: () => {},
+        warn: () => {},
+        error: () => {},
+        debug: () => {},
+      },
+      // oxlint-disable-next-line typescript/no-explicit-any
+      registerTool: (tool: any, opts: any) => {
+        registeredTools.push({ tool, opts });
+      },
+      // oxlint-disable-next-line typescript/no-explicit-any
+      registerCli: (registrar: any, opts: any) => {
+        registeredClis.push({ registrar, opts });
+      },
+      // oxlint-disable-next-line typescript/no-explicit-any
+      registerService: () => {},
+      // oxlint-disable-next-line typescript/no-explicit-any
+      on: () => {},
+      resolvePath: (p: string) => p,
+    };
+
+    // oxlint-disable-next-line typescript/no-explicit-any
+    memoryPlugin.register(mockApi as any);
+
+    const compatibilityRegistration = registeredTools.find(
+      (entry) =>
+        Array.isArray(entry.opts?.names) &&
+        entry.opts.names.includes("memory_search") &&
+        entry.opts.names.includes("memory_get"),
+    );
+    expect(compatibilityRegistration).toBeDefined();
+    expect(typeof compatibilityRegistration?.tool).toBe("function");
+
+    const created = compatibilityRegistration?.tool({
+      config: {},
+      sessionKey: "session-test",
+    });
+    expect(created).toEqual([mockSearchTool, mockGetTool]);
+    expect(
+      registeredClis.some(
+        (entry) => Array.isArray(entry.opts?.commands) && entry.opts.commands.includes("memory"),
+      ),
+    ).toBe(true);
+  });
+
   test("shouldCapture applies real capture rules", async () => {
     const { shouldCapture } = await import("./index.js");
 
@@ -200,7 +276,12 @@ describeLive("memory plugin live tests", () => {
     expect(registeredTools.map((t) => t.opts?.name)).toContain("memory_recall");
     expect(registeredTools.map((t) => t.opts?.name)).toContain("memory_store");
     expect(registeredTools.map((t) => t.opts?.name)).toContain("memory_forget");
-    expect(registeredClis.length).toBe(1);
+    expect(registeredClis.length).toBe(2);
+    expect(
+      registeredClis.some(
+        (entry) => Array.isArray(entry.opts?.commands) && entry.opts.commands.includes("memory"),
+      ),
+    ).toBe(true);
     expect(registeredServices.length).toBe(1);
 
     // Get tool functions
