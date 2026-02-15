@@ -631,6 +631,19 @@ export const OpenClawSchema = z
       })
       .strict()
       .optional(),
+    router: z
+      .object({
+        enabled: z.boolean().optional(),
+        provider: z.enum(["ollama", "openai-compatible"]).optional(),
+        baseUrl: z.string().optional(),
+        apiKey: z.string().optional().register(sensitive),
+        model: z.string().optional(),
+        timeoutMs: z.number().int().nonnegative().optional(),
+        tiers: z.record(z.string(), z.string()),
+        defaultTier: z.string(),
+      })
+      .strict()
+      .optional(),
   })
   .strict()
   .superRefine((cfg, ctx) => {
