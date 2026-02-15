@@ -79,13 +79,23 @@ export function buildGatewayCronService(params: {
     },
     runIsolatedAgentJob: async ({ job, message }) => {
       const { agentId, cfg: runtimeConfig } = resolveCronAgent(job.agentId);
+
+      // Support custom session IDs (session:xxx format) for persistent cron sessions
+      let sessionKey: string;
+      if (job.sessionTarget.startsWith("session:")) {
+        const customSessionId = job.sessionTarget.slice(8); // Remove "session:" prefix
+        sessionKey = customSessionId;
+      } else {
+        sessionKey = `cron:${job.id}`;
+      }
+
       return await runCronIsolatedAgentTurn({
         cfg: runtimeConfig,
         deps: params.deps,
         job,
         message,
         agentId,
-        sessionKey: `cron:${job.id}`,
+        sessionKey,
         lane: "cron",
       });
     },
